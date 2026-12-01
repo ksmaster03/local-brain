@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>local-brain · ค้นคลังความรู้ส่วนตัว</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #F0F2F5;
+    --text: #1C2026;
+    --muted: #5A616B;
+    --border: #D8DCE2;
+    --border-strong: #7D848E; /* 3.8:1 on white, 3.5:1 on --bg */
+    --accent: #1D5BBF;
+    --accent-hover: #174A9C;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #E8F0FC;
+    --mark: #FFE58A;
+    --mark-ink: #1C2026;
+    --ok: #1E7B45;
+    --bad: #B3261E;
+    --unknown: #8A9099;
+    --warn-bg: #FFF5E1;
+    --warn-border: #E0B25A;
+    --err-bg: #FDEDEB;
+    --err-border: #E3A39C;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .07);
+    --radius: 10px;
+    --font: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0F1318;
+      --surface: #171C22;
+      --surface-2: #1F252D;
+      --text: #E5E8EC;
+      --muted: #A4ACB6;
+      --border: #2D343D;
+      --border-strong: #6B7480; /* 3.6:1 on --surface */
+      --accent: #7EB0FF;
+      --accent-hover: #A3C7FF;
+      --accent-ink: #0F1318;
+      --accent-soft: #1A2A42;
+      --mark: #6B5A12;
+      --mark-ink: #FFF6D0;
+      --ok: #5BC98A;
+      --bad: #FF8A80;
+      --unknown: #7D858F;
+      --warn-bg: #2E2614;
+      --warn-border: #7A6224;
+      --err-bg: #331B1A;
+      --err-border: #7E3A35;
+      --shadow: none;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  h1, h2, h3 { margin: 0; line-height: 1.4; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip { position: absolute; left: 12px; top: -48px; background: var(--surface); padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; z-index: 10; }
+  .skip:focus { top: 8px; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 16px; }
+
+  /* ---------- header ---------- */
+  .top { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .top-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); position: relative; flex: none; }
+  .logo::after { content: ""; position: absolute; inset: 9px; border: 2.5px solid var(--accent-ink); border-radius: 50%; }
+  .brand h1 { font-size: 18px; font-weight: 700; }
+  .brand .sub { margin: 0; font-size: 14px; color: var(--muted); }
+  .status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--unknown); flex: none; }
+  .pill[data-state="ok"] .dot { background: var(--ok); }
+  .pill[data-state="down"] .dot { background: var(--bad); }
+  .corpus { color: var(--muted); }
+
+  /* ---------- search ---------- */
+  main.wrap { padding-top: 24px; padding-bottom: 64px; }
+  .search { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #q {
+    flex: 1 1 320px; min-width: 0; padding: 10px 14px; font-size: 17px;
+    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface);
+  }
+  #q::placeholder { color: var(--muted); opacity: 1; }
+  #q:focus-visible { outline-offset: 0; }
+  .search-opts { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .modes { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; padding: 2px; margin: 0; gap: 2px; }
+  .modes label { position: relative; }
+  .modes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .modes span { display: block; padding: 4px 12px; border-radius: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .modes input:checked + span { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .modes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--surface); cursor: pointer; font-weight: 600; font-size: 15px; white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.small { padding: 3px 10px; font-size: 13px; font-weight: 500; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- banner / panels ---------- */
+  .banner { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--err-border); background: var(--err-bg); }
+  .banner[data-kind="warn"] { border-color: var(--warn-border); background: var(--warn-bg); }
+  .banner strong { display: block; }
+  .banner p { margin: 2px 0 0; }
+  .panel { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .panel-head h2 { font-size: 16px; font-weight: 700; }
+  .panel-state { font-size: 14px; color: var(--muted); }
+  .answer { border-left: 4px solid var(--accent); }
+  .answer-text { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.7em; }
+  .answer-text.waiting { color: var(--muted); }
+  .cite { color: var(--accent); font-weight: 600; text-decoration: none; padding: 0 1px; border-radius: 3px; }
+  .cite:hover { text-decoration: underline; }
+  .note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .stats { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .err-text { color: var(--bad); }
+  .log { list-style: none; margin: 0; padding: 8px 12px; background: var(--surface-2); border-radius: 8px; font-size: 14px; color: var(--muted); max-height: 220px; overflow: auto; overflow-wrap: anywhere; }
+  .log:empty { display: none; }
+  .summary { margin: 8px 0 0; }
+
+  /* ---------- results ---------- */
+  .results-meta { margin: 20px 0 8px; font-size: 14px; color: var(--muted); }
+  .results-meta:empty { display: none; }
+  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); scroll-margin: 24px; }
+  .card:focus { outline: none; }
+  .card.flash { animation: flash 1.8s ease-out; }
+  @keyframes flash {
+    0%, 35% { box-shadow: 0 0 0 3px var(--accent); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .card-head { display: flex; align-items: baseline; gap: 10px; }
+  .num { flex: none; min-width: 26px; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; line-height: 1.6; }
+  .card-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .card-title .section { font-weight: 400; color: var(--muted); }
+  .cite-badge { margin-left: auto; flex: none; font-size: 13px; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); }
+  .path-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .path { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .path.mono { font-family: var(--mono); }
+  .snippet { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .snippet.full { white-space: pre-wrap; }
+  mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .badge { padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
+  .card-foot .linkbtn { margin-left: auto; font-size: 13px; }
+
+  .empty { margin-top: 20px; padding: 18px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--muted); }
+  .empty h2 { font-size: 16px; color: var(--text); margin-bottom: 4px; }
+  .empty ul { margin: 6px 0 0; padding-left: 20px; }
+  kbd { font-family: var(--mono); font-size: 13px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); }
+
+  @media (max-width: 560px) {
+    .search-row .btn { flex: 1 1 auto; }
+    .cite-badge { margin-left: 0; }
+    .card-head { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .card.flash { box-shadow: 0 0 0 3px var(--accent); }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#q">ข้ามไปช่องค้นหา</a>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>local-brain</h1>
+        <p class="sub">ค้นคลังความรู้ส่วนตัว ทำงานในเครื่องทั้งหมด</p>
+      </div>
+    </div>
+    <div class="status">
+      <span class="pill" id="pill-seekdb" data-state="unknown"><span class="dot" aria-hidden="true"></span><span class="pill-label">ฐานข้อมูล: กำลังตรวจ</span></span>
+      <span class="pill" id="pill-ollama" data-state="unknown"><span class="dot" aria-hidden="true"></span><span class="pill-label">Ollama: กำลังตรวจ</span></span>
+      <span class="corpus" id="corpus"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div id="banner" class="banner" role="alert" hidden><strong id="banner-title"></strong><p id="banner-detail"></p></div>
+
+  <form id="search-form" class="search" role="search" autocomplete="off">
+    <label for="q" class="sr-only">คำค้น</label>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="พิมพ์คำค้น เช่น วิธีตั้งค่า MCP แล้วกด Enter" maxlength="500" autofocus>
+      <button type="submit" class="btn primary" id="search-btn">ค้นหา</button>
+      <button type="button" class="btn" id="ask-btn">สรุปด้วย AI</button>
+    </div>
+    <div class="search-opts">
+      <fieldset class="modes">
+        <legend class="sr-only">วิธีค้น</legend>
+        <label title="รวมผลค้นตามความหมายกับค้นคำตรงตัว (แนะนำ)"><input type="radio" name="mode" value="hybrid" checked><span>ผสม</span></label>
+        <label title="ค้นตามความหมาย (vector) ใช้ Ollama"><input type="radio" name="mode" value="vector"><span>ตามความหมาย</span></label>
+        <label title="ค้นคำตรงตัว (full-text) ไม่ต้องใช้ Ollama"><input type="radio" name="mode" value="fulltext"><span>คำตรงตัว</span></label>
+      </fieldset>
+      <button type="button" class="btn" id="ingest-btn">อัปเดตคลังข้อมูล</button>
+    </div>
+  </form>
+
+  <section id="ingest-panel" class="panel" hidden aria-labelledby="ingest-h">
+    <div class="panel-head">
+      <h2 id="ingest-h">อัปเดตคลังข้อมูล</h2>
+      <span class="panel-state" id="ingest-state" aria-live="polite"></span>
+    </div>
+    <ol class="log" id="ingest-log"></ol>
+    <p class="summary" id="ingest-summary" aria-live="polite"></p>
+  </section>
+
+  <section id="answer-panel" class="panel answer" hidden aria-labelledby="answer-h">
+    <div class="panel-head">
+      <h2 id="answer-h">สรุปด้วย AI</h2>
+      <button type="button" class="btn small" id="ask-stop" hidden>หยุด</button>
+    </div>
+    <div id="answer-text" class="answer-text" aria-busy="false"></div>
+    <p class="stats" id="answer-stats"></p>
+    <p class="note">สรุปโดยโมเดลภาษาขนาดเล็กในเครื่อง อาจคลาดเคลื่อน ตรวจกับเอกสารต้นทางที่อ้างอิงก่อนนำไปใช้</p>
+  </section>
+
+  <section aria-labelledby="results-h">
+    <h2 id="results-h" class="sr-only">ผลการค้นหา</h2>
+    <p class="results-meta" id="results-meta" aria-live="polite"></p>
+    <ol class="results" id="results"></ol>
+    <div class="empty" id="empty">
+      <h2>เริ่มค้นได้เลย</h2>
+      <ul>
+        <li>พิมพ์คำค้นภาษาไทยหรืออังกฤษแล้วกด <kbd>Enter</kbd> ได้ผลทันที ไม่ใช้ AI</li>
+        <li>กด <strong>สรุปด้วย AI</strong> เมื่ออยากได้คำตอบสั้น ๆ พร้อมเลขอ้างอิงที่กดไปดูเอกสารได้</li>
+        <li>กด <kbd>/</kbd> เพื่อกลับมาที่ช่องค้นหา</li>
+      </ul>
+      <p id="empty-corpus"></p>
+    </div>
+  </section>
+  <p class="sr-only" id="announce" aria-live="polite"></p>
+</main>
+
+<script>
+'use strict';
+(function () {
+  // ทุกข้อความจากเอกสารใส่ DOM ผ่าน textContent / append(string) เท่านั้น — ห้ามประกอบ HTML จากสตริง
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    results: [], tokens: [], query: '', mode: 'hybrid', searchSeq: 0,
+    sources: [], askCtrl: null, answer: '', ingestTimer: null,
+  };
+  const SERVER_DOWN = ['ติดต่อเซิร์ฟเวอร์ local-brain ไม่ได้', 'รันคำสั่ง local-brain serve อีกครั้ง แล้วรีเฟรชหน้านี้'];
+  const NO_SOURCES = 'ไม่พบเอกสารที่เกี่ยวข้องพอจะสรุปได้';
+  const THAI_MARK = /[ัิ-ฺ็-๎]/;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  const isAscii = (s) => /^[\x20-\x7E]*$/.test(s);
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const fmtInt = (n) => Number(n).toLocaleString('th-TH');
+  const announce = (msg) => { $('announce').textContent = msg; };
+
+  // ---------- banner ----------
+  function showBanner(title, detail, kind, source) {
+    const b = $('banner');
+    $('banner-title').textContent = title;
+    $('banner-detail').textContent = detail || '';
+    b.dataset.kind = kind || 'error';
+    b.dataset.source = source || 'action';
+    b.hidden = false;
+  }
+  function hideBanner(source) {
+    const b = $('banner');
+    if (!source || b.dataset.source === source) b.hidden = true;
+  }
+  async function errorDetail(res) {
+    try {
+      const data = await res.json();
+      if (typeof data.detail === 'string') return data.detail;
+    } catch (e) { /* ignore */ }
+    if (res.status === 422) return 'คำค้นไม่ถูกต้อง (ว่างหรือยาวเกินไป)';
+    return 'เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + res.status + ')';
+  }
+
+  // ---------- highlight ----------
+  function tokenList(qt) {
+    const toks = Array.from(new Set(String(qt || '').split(' ').map((t) => t.trim()).filter(Boolean)));
+    const long = toks.filter((t) => t.length >= 2);
+    return (long.length ? long : toks).sort((a, b) => b.length - a.length);
+  }
+  function appendHighlighted(parent, text, tokens) {
+    if (!tokens.length) { parent.append(text); return; }
+    const re = new RegExp(tokens.map(escapeRe).join('|'), 'gi');
+    let last = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (!m[0]) { re.lastIndex += 1; continue; }
+      let end = m.index + m[0].length;
+      // อย่าตัดสระ/วรรณยุกต์ไทยที่ตามหลังออกจากพยัญชนะ
+      while (end < text.length && THAI_MARK.test(text[end])) end += 1;
+      if (m.index > last) parent.append(text.slice(last, m.index));
+      parent.append(el('mark', null, text.slice(m.index, end)));
+      last = end;
+      re.lastIndex = end;
+    }
+    if (last < text.length) parent.append(text.slice(last));
+  }
+  // แสดงผลแบบข้อความล้วน: ตัดเครื่องหมาย markdown ง่าย ๆ ออก (ยังใส่ DOM ด้วย textContent เหมือนเดิม)
+  function plainMd(text) {
+    return String(text || '')
+      .replace(/^```[\w+-]*[ \t]*$/gm, '')
+      .replace(/```/g, '')
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s{0,3}>\s?(\[![\w-]+\]\s*)?/gm, '')
+      .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/gm, '')
+      .replace(/^\s*\|\s*/gm, '')
+      .replace(/\s*\|\s*$/gm, '')
+      .replace(/\s+\|\s+/g, ' · ')
+      .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+      .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+      .replace(/__([^_\n]+)__/g, '$1')
+      .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=[\s).,!?:;]|$)/g, '$1$2')
+      .replace(/`([^`\n]+)`/g, '$1')
+      .replace(/^\s*[-*+]\s+/gm, '• ');
+  }
+  function snippetOf(text, tokens, width) {
+    const flat = String(text).replace(/\s+/g, ' ').trim();
+    if (flat.length <= width) return flat;
+    const low = flat.toLowerCase();
+    const hits = tokens.map((t) => low.indexOf(t.toLowerCase())).filter((p) => p >= 0);
+    let start = hits.length ? Math.max(0, Math.min.apply(null, hits) - Math.floor(width / 4)) : 0;
+    while (start > 0 && THAI_MARK.test(flat[start])) start -= 1;
+    const piece = flat.slice(start, start + width);
+    return (start ? '… ' : '') + piece + (start + width < flat.length ? ' …' : '');
+  }
+
+  // ---------- copy ----------
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* fallback */ }
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  // ---------- result cards ----------
+  function headingText(title, section) {
+    return section && section !== title ? section : '';
+  }
+  function renderCard(r, opts) {
+    const li = el('li', 'card');
+    li.tabIndex = -1;
+    li.dataset.id = r.id;
+    li.id = 'card-' + r.id;
+
+    const head = el('div', 'card-head');
+    head.append(el('span', 'num', opts && opts.label ? opts.label : r.n));
+    const h3 = el('h3', 'card-title');
+    h3.append(String(r.title || '(ไม่มีชื่อ)'));
+    const sec = headingText(r.title, r.section);
+    if (sec) { h3.append(' › '); h3.append(el('span', 'section', sec)); }
+    head.append(h3);
+    const cite = el('span', 'cite-badge');
+    cite.hidden = true;
+    head.append(cite);
+    li.append(head);
+
+    const pathRow = el('div', 'path-row');
+    const path = String(r.doc_path || '');
+    pathRow.append(el('span', 'path' + (isAscii(path) ? ' mono' : ''), path));
+    const copy = el('button', 'btn small', 'คัดลอก path');
+    copy.type = 'button';
+    copy.setAttribute('aria-label', 'คัดลอก path ของ ' + (r.title || 'เอกสาร'));
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(path);
+      copy.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้';
+      announce(ok ? 'คัดลอก path แล้ว' : 'คัดลอก path ไม่สำเร็จ');
+      setTimeout(() => { copy.textContent = 'คัดลอก path'; }, 1600);
+    });
+    pathRow.append(copy);
+    li.append(pathRow);
+
+    const snip = el('p', 'snippet');
+    const fullText = plainMd(r.text).replace(/\n{3,}/g, '\n\n').trim();
+    const short = snippetOf(fullText, state.tokens, 320);
+    appendHighlighted(snip, short, state.tokens);
+    li.append(snip);
+
+    const foot = el('div', 'card-foot');
+    if (r.vector_rank != null) {
+      const b = el('span', 'badge', 'ความหมาย #' + r.vector_rank);
+      b.title = 'อันดับจากการค้นตามความหมาย (vector)' + (r.vector_sim != null ? ' · ความคล้าย ' + Number(r.vector_sim).toFixed(3) : '');
+      foot.append(b);
+    }
+    if (r.fulltext_rank != null) {
+      const b = el('span', 'badge', 'คำตรง #' + r.fulltext_rank);
+      b.title = 'อันดับจากการค้นคำตรงตัว (full-text)';
+      foot.append(b);
+    }
+    if (r.score != null) foot.append(el('span', null, 'คะแนน ' + Number(r.score).toFixed(4)));
+    if (short !== fullText.replace(/\s+/g, ' ').trim()) {
+      const tog = el('button', 'linkbtn', 'แสดงทั้งหมด');
+      tog.type = 'button';
+      tog.setAttribute('aria-expanded', 'false');
+      tog.addEventListener('click', () => {
+        const open = tog.getAttribute('aria-expanded') !== 'true';
+        snip.replaceChildren();
+        snip.classList.toggle('full', open);
+        appendHighlighted(snip, open ? fullText : short, state.tokens);
+        tog.textContent = open ? 'ย่อ' : 'แสดงทั้งหมด';
+        tog.setAttribute('aria-expanded', String(open));
+      });
+      foot.append(tog);
+    }
+    li.append(foot);
+    return li;
+  }
+
+  function renderResults() {
+    const list = $('results');
+    list.replaceChildren();
+    for (const r of state.results) list.append(renderCard(r));
+    $('empty').hidden = true;
+    markCitations();
+  }
+
+  // ---------- search ----------
+  function currentMode() {
+    const c = document.querySelector('input[name="mode"]:checked');
+    return c ? c.value : 'hybrid';
+  }
+  async function doSearch(q) {
+    const seq = ++state.searchSeq;
+    const mode = currentMode();
+    $('results-meta').textContent = 'กำลังค้น…';
+    let res;
+    try {
+      res = await fetch('/api/search?' + new URLSearchParams({ q: q, mode: mode, k: '8' }));
+    } catch (e) {
+      if (seq === state.searchSeq) { $('results-meta').textContent = ''; showBanner(SERVER_DOWN[0], SERVER_DOWN[1], 'error', 'server'); }
+      return;
+    }
+    if (seq !== state.searchSeq) return;
+    if (!res.ok) {
+      $('results-meta').textContent = '';
+      showBanner('ค้นหาไม่สำเร็จ', await errorDetail(res), 'error', 'action');
+      return;
+    }
+    const data = await res.json();
+    if (seq !== state.searchSeq) return;
+    hideBanner('action'); hideBanner('server');
+    state.query = q; state.mode = mode;
+    try { history.replaceState(null, '', '?' + new URLSearchParams({ q: q, mode: mode })); } catch (e) { /* ignore */ }
+    state.tokens = tokenList(data.query_tokens);
+    state.results = data.results || [];
+    renderResults();
+    const t = data.timings || {};
+    const parts = [state.results.length ? 'พบ ' + state.results.length + ' รายการ' : 'ไม่พบเอกสารที่ตรงกับคำค้น'];
+    if (t.embed != null) parts.push('embed ' + t.embed + ' ms');
+    if (t.vector != null) parts.push('vector ' + t.vector + ' ms');
+    if (t.fulltext != null) parts.push('full-text ' + t.fulltext + ' ms');
+    if (t.total != null) parts.push('รวม ' + t.total + ' ms');
+    $('results-meta').textContent = parts.join(' · ');
+  }
+
+  // ---------- ask (SSE ผ่าน fetch stream) ----------
+  function renderAnswer() {
+    const box = $('answer-text');
+    box.replaceChildren();
+    box.classList.remove('waiting');
+    const text = state.answer.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/`([^`\n]+)`/g, '$1');
+    const re = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) box.append(text.slice(last, m.index));
+      box.append('[');
+      m[1].split(',').map((s) => s.trim()).forEach((n, i) => {
+        if (i) box.append(', ');
+        const known = state.sources.some((s) => String(s.n) === n);
+        if (!known) { box.append(n); return; }
+        const a = el('a', 'cite', n);
+        a.href = '#source-' + n;
+        a.dataset.n = n;
+        a.setAttribute('aria-label', 'ดูแหล่งอ้างอิง ' + n);
+        box.append(a);
+      });
+      box.append(']');
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) box.append(text.slice(last));
+  }
+
+  function cardForSource(src) {
+    for (const c of $('results').children) if (c.dataset.id === src.id) return c;
+    return null;
+  }
+  function markCitations() {
+    for (const c of Array.from($('results').children)) {
+      if (c.dataset.extra) { c.remove(); continue; }
+      const b = c.querySelector('.cite-badge');
+      if (b) { b.hidden = true; b.textContent = ''; }
+    }
+    for (const src of state.sources) {
+      let card = cardForSource(src);
+      if (!card) {
+        // แหล่งที่ AI ใช้แต่ไม่อยู่ในผลค้นที่แสดง → เพิ่มการ์ดต่อท้าย
+        card = renderCard(src, { label: 'AI' });
+        card.dataset.extra = '1';
+        $('results').append(card);
+        $('empty').hidden = true;
+      }
+      const b = card.querySelector('.cite-badge');
+      b.textContent = 'อ้างอิง [' + src.n + ']';
+      b.hidden = false;
+    }
+  }
+  function focusSource(n) {
+    const src = state.sources.find((s) => String(s.n) === String(n));
+    if (!src) return;
+    const card = cardForSource(src);
+    if (!card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    card.focus({ preventScroll: true });
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+  }
+  $('answer-text').addEventListener('click', (ev) => {
+    const a = ev.target.closest('a.cite');
+    if (!a) return;
+    ev.preventDefault();
+    focusSource(a.dataset.n);
+  });
+
+  function fmtAskStats(st) {
+    const parts = [];
+    const sm = st.search_ms || {};
+    const searchTotal = Object.values(sm).reduce((a, b) => a + (Number(b) || 0), 0);
+    if (Object.keys(sm).length) parts.push('ค้นหา ' + searchTotal + ' ms');
+    if (st.load_s != null) parts.push('โหลดโมเดล ' + st.load_s + ' วินาที');
+    if (st.prompt_tok_s != null) parts.push('อ่านบริบท ' + st.prompt_tok_s + ' tok/s');
+    if (st.output_tok_s != null) parts.push('เขียนคำตอบ ' + st.output_tok_s + ' tok/s');
+    if (st.total_s != null) parts.push('รวม ' + st.total_s + ' วินาที');
+    if (st.skipped_llm || !state.sources.length) parts.unshift(NO_SOURCES);
+    return parts.join(' · ');
+  }
+
+  function handleAskEvent(name, data) {
+    if (name === 'sources') {
+      state.sources = data.sources || [];
+      markCitations();
+      $('answer-stats').textContent = state.sources.length ? 'กำลังให้โมเดลอ่านเอกสาร ' + state.sources.length + ' ชิ้น…' : NO_SOURCES;
+    } else if (name === 'text') {
+      state.answer += data.text || '';
+      renderAnswer();
+    } else if (name === 'done') {
+      renderAnswer();
+      $('answer-stats').textContent = fmtAskStats(data.stats || {});
+      $('answer-text').setAttribute('aria-busy', 'false');
+      announce(state.sources.length ? 'สรุปเสร็จแล้ว' : NO_SOURCES);
+    } else if (name === 'error') {
+      const p = el('p', 'err-text', data.message || 'เกิดข้อผิดพลาด');
+      $('answer-text').classList.remove('waiting');
+      $('answer-text').append(p);
+      $('answer-text').setAttribute('aria-busy', 'false');
+      $('answer-stats').textContent = '';
+      announce(p.textContent);
+    }
+  }
+
+  function parseSSE(block) {
+    let name = 'message';
+    const lines = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) name = line.slice(6).trim();
+      else if (line.startsWith('data:')) lines.push(line.slice(5).replace(/^ /, ''));
+    }
+    if (!lines.length) return null;
+    try { return [name, JSON.parse(lines.join('\n'))]; } catch (e) { return null; }
+  }
+
+  async function doAsk(q) {
+    if (state.askCtrl) state.askCtrl.abort();
+    const ctrl = new AbortController();
+    state.askCtrl = ctrl;
+    state.answer = '';
+    state.sources = [];
+    const panel = $('answer-panel');
+    panel.hidden = false;
+    const box = $('answer-text');
+    box.replaceChildren('กำลังค้นเอกสารและโหลดโมเดล อาจใช้เวลาสักครู่…');
+    box.classList.add('waiting');
+    box.setAttribute('aria-busy', 'true');
+    announce('กำลังสรุป…');
+    $('answer-stats').textContent = '';
+    $('ask-stop').hidden = false;
+    $('ask-btn').disabled = true;
+    markCitations();  // ล้าง badge และการ์ด AI ของคำตอบก่อน
+    if (state.query !== q || state.mode !== currentMode()) doSearch(q);
+    try {
+      const res = await fetch('/api/ask?' + new URLSearchParams({ q: q }), { signal: ctrl.signal });
+      if (!res.ok) {
+        handleAskEvent('error', { message: await errorDetail(res) });
+        return;
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder('utf-8');
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const ev = parseSSE(buf.slice(0, i));
+          buf = buf.slice(i + 2);
+          if (ev) handleAskEvent(ev[0], ev[1]);
+        }
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        if (state.askCtrl === ctrl) $('answer-stats').textContent = 'หยุดแล้ว';
+      } else {
+        handleAskEvent('error', { message: SERVER_DOWN[0] + ' — ' + SERVER_DOWN[1] });
+      }
+    } finally {
+      if (state.askCtrl === ctrl) {
+        state.askCtrl = null;
+        box.setAttribute('aria-busy', 'false');
+        $('ask-stop').hidden = true;
+        $('ask-btn').disabled = false;
+      }
+    }
+  }
+  $('ask-stop').addEventListener('click', () => { if (state.askCtrl) state.askCtrl.abort(); });
+
+  // ---------- form ----------
+  $('search-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const q = $('q').value.trim();
+    if (q) doSearch(q);
+  });
+  $('ask-btn').addEventListener('click', () => {
+    const q = $('q').value.trim();
+    if (!q) { $('q').focus(); announce('พิมพ์คำถามก่อน'); return; }
+    doAsk(q);
+  });
+  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener('change', () => {
+    try { localStorage.setItem('lb-mode', currentMode()); } catch (e) { /* ignore */ }
+    const q = $('q').value.trim();
+    if (q && state.query) doSearch(q);
+  }));
+  try {
+    const saved = localStorage.getItem('lb-mode');
+    const r = saved && document.querySelector('input[name="mode"][value="' + saved.replace(/[^a-z]/g, '') + '"]');
+    if (r) r.checked = true;
+  } catch (e) { /* ignore */ }
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t = ev.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    ev.preventDefault();
+    $('q').focus();
+    $('q').select();
+  });
+
+  // ---------- status ----------
+  function setPill(id, label, ok) {
+    const p = $(id);
+    p.dataset.state = ok === null ? 'unknown' : (ok ? 'ok' : 'down');
+    p.querySelector('.pill-label').textContent = label + ': ' + (ok === null ? 'ไม่ทราบ' : (ok ? 'พร้อม' : 'ไม่ทำงาน'));
+  }
+  async function checkHealth() {
+    let h;
+    try {
+      const res = await fetch('/health', { cache: 'no-store' });
+      h = await res.json();
+    } catch (e) {
+      setPill('pill-seekdb', 'ฐานข้อมูล', null);
+      setPill('pill-ollama', 'Ollama', null);
+      showBanner(SERVER_DOWN[0], SERVER_DOWN[1], 'error', 'server');
+      return;
+    }
+    hideBanner('server');
+    setPill('pill-seekdb', 'ฐานข้อมูล', !!h.seekdb);
+    setPill('pill-ollama', 'Ollama', !!h.ollama);
+    if (!h.seekdb) {
+      showBanner('ฐานข้อมูล seekdb ไม่ทำงาน', 'เปิด Docker Desktop แล้วรัน docker compose up -d ในโฟลเดอร์ local-brain จากนั้นรีเฟรชหน้านี้', 'error', 'health');
+    } else if (!h.ollama) {
+      showBanner('Ollama ไม่ทำงาน', 'ยังค้นแบบ "คำตรงตัว" ได้ แต่การค้นตามความหมายและสรุปด้วย AI ต้องเปิดโปรแกรม Ollama ก่อน', 'warn', 'health');
+    } else {
+      hideBanner('health');
+    }
+  }
+  async function refreshStats() {
+    try {
+      const res = await fetch('/api/stats', { cache: 'no-store' });
+      if (!res.ok) return;
+      const s = await res.json();
+      if (s.docs == null) { $('corpus').textContent = ''; return; }
+      $('corpus').textContent = fmtInt(s.docs) + ' เอกสาร · ' + fmtInt(s.chunks) + ' ส่วน · ' + s.embed_model;
+      $('empty-corpus').textContent = s.docs === 0
+        ? 'คลังยังว่าง กด "อัปเดตคลังข้อมูล" เพื่อนำเข้าเอกสารจาก ' + (s.sources || []).join(', ')
+        : '';
+    } catch (e) { /* health แสดงข้อความแล้ว */ }
+  }
+
+  // ---------- ingest ----------
+  function fmtTime(ts) {
+    return ts ? new Date(ts * 1000).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+  }
+  function renderIngest(s) {
+    $('ingest-panel').hidden = false;
+    $('ingest-btn').disabled = !!s.running;
+    $('ingest-state').textContent = s.running
+      ? 'กำลังอัปเดต… เริ่ม ' + fmtTime(s.started_at)
+      : (s.finished_at ? 'เสร็จเมื่อ ' + fmtTime(s.finished_at) : '');
+    const log = $('ingest-log');
+    log.replaceChildren();
+    for (const line of (s.progress || []).slice(-8)) log.append(el('li', null, line));
+    const sum = $('ingest-summary');
+    sum.replaceChildren();
+    sum.classList.remove('err-text');
+    if (s.error) {
+      sum.textContent = s.error;
+      sum.classList.add('err-text');
+    } else if (s.report) {
+      const r = s.report;
+      sum.textContent = 'เสร็จใน ' + Number(r.seconds || 0).toFixed(1) + ' วินาที · สแกน ' + fmtInt(r.scanned || 0)
+        + ' · เพิ่ม ' + fmtInt(r.added || 0) + ' · แก้ไข ' + fmtInt(r.updated || 0)
+        + ' · เหมือนเดิม ' + fmtInt(r.unchanged || 0) + ' · ลบ ' + fmtInt(r.deleted || 0)
+        + ' · ล้มเหลว ' + fmtInt(r.failed || 0) + ' · เขียน ' + fmtInt(r.chunks_written || 0) + ' ส่วน';
+    }
+  }
+  async function pollIngest() {
+    clearTimeout(state.ingestTimer);
+    try {
+      const res = await fetch('/api/ingest', { cache: 'no-store' });
+      const s = await res.json();
+      if (s.running || s.finished_at) renderIngest(s);
+      if (s.running) state.ingestTimer = setTimeout(pollIngest, 1000);
+      else if (s.finished_at) { refreshStats(); announce('อัปเดตคลังข้อมูลเสร็จแล้ว'); }
+    } catch (e) {
+      $('ingest-btn').disabled = false;
+      showBanner(SERVER_DOWN[0], SERVER_DOWN[1], 'error', 'server');
+    }
+  }
+  $('ingest-btn').addEventListener('click', async () => {
+    $('ingest-btn').disabled = true;
+    let res;
+    try {
+      res = await fetch('/api/ingest', { method: 'POST', headers: { 'X-Local-Brain': '1' } });
+    } catch (e) {
+      $('ingest-btn').disabled = false;
+      showBanner(SERVER_DOWN[0], SERVER_DOWN[1], 'error', 'server');
+      return;
+    }
+    if (res.status === 202 || res.status === 409) {
+      renderIngest(await res.json());
+      if (res.status === 409) announce('กำลังอัปเดตอยู่แล้ว');
+      pollIngest();
+    } else {
+      $('ingest-btn').disabled = false;
+      showBanner('เริ่มอัปเดตคลังข้อมูลไม่ได้', await errorDetail(res), 'error', 'action');
+    }
+  });
+
+  // ---------- start ----------
+  checkHealth();
+  refreshStats();
+  (function fromUrl() {
+    const p = new URLSearchParams(location.search);
+    const m = p.get('mode');
+    const r = m && document.querySelector('input[name="mode"][value="' + m.replace(/[^a-z]/g, '') + '"]');
+    if (r) r.checked = true;
+    const q = (p.get('q') || '').trim();
+    if (q) { $('q').value = q; doSearch(q); }
+  })();
+  (async () => {
+    try {
+      const res = await fetch('/api/ingest', { cache: 'no-store' });
+      const s = await res.json();
+      if (s.running) pollIngest();
+    } catch (e) { /* ignore */ }
+  })();
+  setInterval(checkHealth, 30000);
+})();
+</script>
+</body>
+</html>

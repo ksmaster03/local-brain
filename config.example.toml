@@ -1,0 +1,42 @@
+# local-brain config — copy to config.toml and edit `sources`
+# ทุกค่ามี default ใน src/local_brain/config.py ไฟล์นี้ override ได้บางส่วน · ชี้ไฟล์อื่นได้ด้วย env LOCAL_BRAIN_CONFIG
+
+[seekdb]
+host = "127.0.0.1"
+port = 32881
+user = "root"
+password = ""
+database = "local_brain"
+
+[ollama]
+url = "http://127.0.0.1:11434"
+# LLM ใช้เฉพาะตอน "สรุป/ถาม" — โหลดเมื่อเรียก แล้วปล่อยออกจาก RAM หลัง keep_alive
+llm = "qwen3.5:2b"
+llm_keep_alive = "2m"
+num_ctx = 2048
+# embedding ใช้ทั้งตอน ingest และตอนค้นหา — เปลี่ยนรุ่นหรือมิติ = ต้อง ingest ใหม่ (ระบบแยกตารางให้เอง)
+embed = "embeddinggemma"
+embed_dim = 768
+embed_keep_alive = "10m"
+
+[ingest]
+# โฟลเดอร์โน้ตของคุณ (absolute path แนะนำ) เช่น "D:/Notes", "C:/Users/me/Documents/ObsidianVault"
+sources = ["examples/sample-notes"]
+extensions = [".md", ".txt", ".pdf", ".docx"]
+exclude_dirs = [".git", ".obsidian", "node_modules", ".venv", "__pycache__"]
+chunk_chars = 800
+min_chunk_chars = 80
+
+[search]
+top_k_vector = 20
+top_k_fulltext = 20
+rrf_k = 60
+# น้ำหนัก RRF ฝั่งคำตรงตัว (ฝั่งความหมาย = 1) · 0.25 ดีที่สุดในชุดทดสอบของผู้เขียน
+fulltext_weight = 0.25
+final_k = 5
+
+[answer]
+context_chunks = 3
+max_answer_tokens = 512
+# ถ้าไม่มีส่วนไหนคล้ายเกินค่านี้ (embeddinggemma 768) ตอบ "ไม่พบ" ทันทีโดยไม่โหลด LLM · 0 = ปิด
+min_vector_sim = 0.34

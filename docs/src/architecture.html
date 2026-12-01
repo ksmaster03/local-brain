@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>local-brain architecture</title>
+<!--
+  แหล่งของ docs/architecture.png — เรนเดอร์ใหม่ด้วย headless Chromium ที่ขนาด 1600×900 (deviceScaleFactor 2)
+  ฟอนต์ระบบที่มีตัวไทย ไม่ดึงอะไรจากอินเทอร์เน็ต · ห้าม letter-spacing บนข้อความไทย
+-->
+<style>
+  :root {
+    --bg1: #0A1324; --bg2: #0F1D36;
+    --box: #12223D; --box2: #172B4B; --line: #2A4572;
+    --text: #EAF0F8; --muted: #A7B6CC;
+    --teal: #34CDBA; --teal-soft: rgba(52, 205, 186, .14);
+    --amber: #F5B83D; --amber-soft: rgba(245, 184, 61, .13);
+    --font: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 1600px; height: 900px; overflow: hidden; font-family: var(--font); color: var(--text);
+    background: radial-gradient(1200px 700px at 78% 10%, #15305A 0%, transparent 60%),
+                linear-gradient(160deg, var(--bg1), var(--bg2)); position: relative; }
+  .abs { position: absolute; }
+  h1 { margin: 0; font-size: 46px; line-height: 1.1; font-weight: 700; }
+  .sub { margin: 10px 0 0; font-size: 22px; color: var(--muted); }
+  .badge { right: 56px; top: 58px; padding: 10px 22px; border: 2px solid var(--amber); border-radius: 999px;
+    color: var(--amber); font-size: 21px; font-weight: 700; background: var(--amber-soft); }
+  .box { background: var(--box); border: 2px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .box h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.3; }
+  .box .note { margin: 0; font-size: 17px; color: var(--muted); line-height: 1.5; }
+  .kicker { font-size: 15px; font-weight: 700; color: var(--teal); margin-bottom: 4px; }
+  .step { background: var(--box2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; margin-top: 12px; }
+  .step b { display: block; font-size: 19px; }
+  .step span { font-size: 16px; color: var(--muted); }
+  .pair { display: flex; gap: 10px; }
+  .pair .step { flex: 1; padding: 9px 12px; }
+  .pair .step b { font-size: 18px; }
+  .mono { font-family: var(--mono); font-size: 15px; }
+  .teal { border-color: var(--teal); }
+  .amber { border-color: var(--amber); background: linear-gradient(180deg, #1E2A3F, var(--box)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { font-size: 16px; padding: 4px 12px; border-radius: 999px; background: var(--amber-soft); border: 1px solid rgba(245,184,61,.5); }
+  .out h2 { font-size: 22px; }
+  .notes h3 { margin: 0 0 2px; font-size: 18px; color: var(--teal); }
+  .notes p { margin: 0 0 12px; font-size: 17px; color: var(--muted); line-height: 1.5; }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+  .lbl { font-family: var(--font); font-size: 15px; fill: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="abs" style="left:56px; top:44px;">
+    <h1>local-brain</h1>
+    <p class="sub">ค้นคลังโน้ตส่วนตัวภาษาไทย แบบ hybrid · รันบนเครื่องตัวเองทั้งหมด</p>
+  </div>
+  <div class="abs badge">ทั้งระบบ ≤ 8 GB RAM · CPU only · ข้อมูลไม่ออกนอกเครื่อง</div>
+
+  <!-- A notes -->
+  <div class="abs box" style="left:56px; top:262px; width:200px; height:200px;">
+    <div class="kicker">ต้นทาง</div>
+    <h2>โฟลเดอร์โน้ต</h2>
+    <p class="note">.md · .pdf · .docx</p>
+    <p class="note" style="margin-top:10px;">Obsidian vault หรือโฟลเดอร์เอกสารทั่วไป</p>
+  </div>
+
+  <!-- B ingest -->
+  <div class="abs box" style="left:296px; top:176px; width:380px; height:412px;">
+    <div class="kicker">INGEST · incremental</div>
+    <h2>นำเข้าเอกสาร</h2>
+    <div class="step"><b>loaders</b><span>อ่านข้อความ + ชื่อเรื่องจากแต่ละไฟล์</span></div>
+    <div class="step"><b>Thai-aware chunking</b><span>แบ่งตามหัวข้อ ≈ 800 ตัวอักษร ไม่ตัดกลางคำ</span></div>
+    <div class="pair">
+      <div class="step"><b>PyThaiNLP</b><span>ตัดคำไทย</span></div>
+      <div class="step"><b>embeddinggemma</b><span>เวกเตอร์ 768 มิติ</span></div>
+    </div>
+    <div class="step"><b>replace_doc</b><span>ลบชิ้นเก่าของไฟล์แล้วเขียนชุดใหม่</span></div>
+  </div>
+
+  <!-- C seekdb -->
+  <div class="abs box teal" style="left:716px; top:176px; width:300px; height:412px;">
+    <div class="kicker">STORE · Docker</div>
+    <h2>seekdb</h2>
+    <p class="note">127.0.0.1 เท่านั้น · mem_limit 1 GB</p>
+    <div class="step"><b>HNSW vector index</b><span>cosine distance</span></div>
+    <div class="step"><b>Full-text index</b><span class="mono">parser space<br>min_token_size=1</span></div>
+    <div class="step"><b>ตาราง docs</b><span>hash + mtime ต่อไฟล์</span></div>
+  </div>
+
+  <!-- D hybrid -->
+  <div class="abs box" style="left:1066px; top:240px; width:230px; height:252px;">
+    <div class="kicker">SEARCH · ไม่ใช้ LLM</div>
+    <h2>Hybrid search</h2>
+    <div class="step"><b>vector + full-text</b><span>ค้นพร้อมกันสองทาง</span></div>
+    <div class="step"><b>weighted RRF</b><span>full-text ×0.25</span></div>
+  </div>
+
+  <!-- E outputs -->
+  <div class="abs box out" style="left:1346px; top:178px; width:198px; height:104px;">
+    <h2>Web UI</h2><p class="note">ค้น + สรุปด้วย AI</p>
+  </div>
+  <div class="abs box out" style="left:1346px; top:318px; width:198px; height:104px;">
+    <h2>CLI</h2><p class="note">ingest · search · ask</p>
+  </div>
+  <div class="abs box out" style="left:1346px; top:458px; width:198px; height:104px;">
+    <h2>MCP</h2><p class="note">สำหรับ Claude Code</p>
+  </div>
+
+  <!-- F AI side path -->
+  <div class="abs box amber" style="left:846px; top:640px; width:450px; height:186px;">
+    <div class="kicker" style="color:var(--amber);">เมื่อกด “สรุปด้วย AI” เท่านั้น</div>
+    <h2>qwen3.5:2b ผ่าน Ollama</h2>
+    <div class="chips">
+      <span class="chip">โหลดเมื่อเรียกใช้</span>
+      <span class="chip">อ่าน 3 chunk</span>
+      <span class="chip">อ้างอิง [n]</span>
+      <span class="chip">ไม่มีข้อมูล → “ไม่พบในคลังข้อมูล”</span>
+    </div>
+  </div>
+
+  <!-- G notes -->
+  <div class="abs notes" style="left:56px; top:640px; width:730px;">
+    <h3>ทำไมต้องตัดคำไทยเอง</h3>
+    <p>seekdb ไม่มีตัวตัดคำภาษาไทย จึงตัดด้วย PyThaiNLP ทั้งตอน index และตอนค้น แล้วให้ full-text index แยกคำตามช่องว่าง</p>
+    <h3>อัปเดตแบบ incremental</h3>
+    <p>เทียบ sha256 ของไฟล์ แก้ไฟล์เดียวก็ embed ใหม่เฉพาะไฟล์นั้น ไฟล์ที่ถูกลบจะหายจากคลังด้วย</p>
+  </div>
+
+  <svg width="1600" height="900" viewBox="0 0 1600 900">
+    <defs>
+      <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#34CDBA"/>
+      </marker>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#F5B83D"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="#34CDBA" stroke-width="3" marker-end="url(#t)">
+      <path d="M258 362 H292"/>
+      <path d="M678 372 H712"/>
+      <path d="M1018 372 H1062"/>
+      <path d="M1298 340 C1322 340, 1318 230, 1342 230"/>
+      <path d="M1298 370 H1342"/>
+      <path d="M1298 400 C1322 400, 1318 510, 1342 510"/>
+    </g>
+    <g fill="none" stroke="#F5B83D" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#a)">
+      <path d="M1181 494 V636"/>
+      <path d="M1298 742 H1445 V566"/>
+    </g>
+    <text class="lbl" x="1192" y="572">3 chunk แรก</text>
+    <text class="lbl" x="1306" y="732">คำตอบ + แหล่งอ้างอิง</text>
+  </svg>
+</body>
+</html>

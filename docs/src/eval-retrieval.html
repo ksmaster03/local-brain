@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>local-brain retrieval eval</title>
+<!--
+  แหล่งของ docs/eval-retrieval.png — เรนเดอร์ด้วย headless Chromium ที่ 1600×900 (deviceScaleFactor 2)
+  ตัวเลขทั้งหมดเป็นค่าที่วัดจริงจาก eval/run_retrieval.py (ห้ามแก้โดยไม่ได้รันใหม่)
+  ความสูงแท่ง = ค่า × 480 px · แกน y: 0 → y=740, 1.0 → y=260
+-->
+<style>
+  :root {
+    --bg1: #0A1324; --bg2: #0F1D36; --text: #EAF0F8; --muted: #A7B6CC; --grid: #22385C;
+    --teal: #34CDBA; --blue: #8FB8F0; --slate: #6F86AD; --amber: #F5B83D;
+    --font: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+  }
+  html, body { margin: 0; }
+  body { width: 1600px; height: 900px; overflow: hidden; font-family: var(--font); color: var(--text);
+    background: #0D1930; } /* พื้นเรียบ: gradient ทำให้ PNG ใหญ่เกิน 1 MB */
+  svg text { font-family: var(--font); fill: var(--text); }
+  .t-title { font-size: 40px; font-weight: 700; }
+  .t-sub { font-size: 21px; fill: var(--muted); }
+  .t-panel { font-size: 23px; font-weight: 700; }
+  .t-panel-sub { font-size: 17px; fill: var(--muted); }
+  .t-axis { font-size: 16px; fill: var(--muted); }
+  .t-val { font-size: 19px; font-weight: 700; }
+  .t-cat { font-size: 19px; font-weight: 600; }
+  .t-cat-sub { font-size: 16px; fill: var(--muted); }
+  .t-legend { font-size: 18px; }
+  .t-foot { font-size: 16px; fill: var(--muted); }
+  .grid { stroke: var(--grid); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+<svg width="1600" height="900" viewBox="0 0 1600 900">
+  <!-- header -->
+  <text class="t-title" x="64" y="78">Retrieval quality · ความแม่นยำของการค้น</text>
+  <text class="t-sub" x="64" y="118">chunk hit@k = สัดส่วนคำถามที่ชิ้นข้อความซึ่งมีคำตอบติดอยู่ใน k อันดับแรก (สูงกว่า = ดีกว่า)</text>
+
+  <!-- ===== panel 1: search modes ===== -->
+  <text class="t-panel" x="64" y="186">Search mode</text>
+  <text class="t-panel-sub" x="64" y="212">held-out test split · 16 answerable questions · embeddinggemma 768-d</text>
+
+  <!-- legend -->
+  <rect x="660" y="171" width="20" height="20" rx="4" fill="#34CDBA"/>
+  <text class="t-legend" x="688" y="188">hit@1</text>
+  <rect x="770" y="171" width="20" height="20" rx="4" fill="#8FB8F0"/>
+  <text class="t-legend" x="798" y="188">hit@3</text>
+
+  <!-- grid + y axis -->
+  <g class="grid">
+    <line x1="130" y1="260" x2="960" y2="260"/>
+    <line x1="130" y1="380" x2="960" y2="380"/>
+    <line x1="130" y1="500" x2="960" y2="500"/>
+    <line x1="130" y1="620" x2="960" y2="620"/>
+    <line x1="130" y1="740" x2="960" y2="740" stroke="#3A5A8C" stroke-width="2"/>
+  </g>
+  <g class="t-axis" text-anchor="end">
+    <text x="118" y="266">1.00</text>
+    <text x="118" y="386">0.75</text>
+    <text x="118" y="506">0.50</text>
+    <text x="118" y="626">0.25</text>
+    <text x="118" y="746">0</text>
+  </g>
+
+  <!-- hybrid: 0.750 / 0.938 -->
+  <rect x="190" y="380" width="96" height="360" rx="6" fill="#34CDBA"/>
+  <rect x="296" y="289.76" width="96" height="450.24" rx="6" fill="#8FB8F0"/>
+  <text class="t-val" x="238" y="368" text-anchor="middle">0.750</text>
+  <text class="t-val" x="344" y="278" text-anchor="middle">0.938</text>
+  <text class="t-cat" x="291" y="774" text-anchor="middle">Hybrid (ft ×0.25)</text>
+  <text class="t-cat-sub" x="291" y="800" text-anchor="middle">ค่าที่ใช้จริง</text>
+
+  <!-- vector: 0.688 / 1.000 -->
+  <rect x="460" y="409.76" width="96" height="330.24" rx="6" fill="#34CDBA"/>
+  <rect x="566" y="260" width="96" height="480" rx="6" fill="#8FB8F0"/>
+  <text class="t-val" x="508" y="398" text-anchor="middle">0.688</text>
+  <text class="t-val" x="614" y="248" text-anchor="middle">1.000</text>
+  <text class="t-cat" x="561" y="774" text-anchor="middle">Vector only</text>
+  <text class="t-cat-sub" x="561" y="800" text-anchor="middle">ค้นตามความหมาย</text>
+
+  <!-- full-text: 0.312 / 0.688 -->
+  <rect x="730" y="590.24" width="96" height="149.76" rx="6" fill="#34CDBA"/>
+  <rect x="836" y="409.76" width="96" height="330.24" rx="6" fill="#8FB8F0"/>
+  <text class="t-val" x="778" y="578" text-anchor="middle">0.312</text>
+  <text class="t-val" x="884" y="398" text-anchor="middle">0.688</text>
+  <text class="t-cat" x="831" y="774" text-anchor="middle">Full-text only</text>
+  <text class="t-cat-sub" x="831" y="800" text-anchor="middle">คำตรงตัว (ตัดคำไทย)</text>
+
+  <!-- divider -->
+  <line x1="1030" y1="170" x2="1030" y2="800" stroke="#22385C" stroke-width="2"/>
+
+  <!-- ===== panel 2: embedding models ===== -->
+  <text class="t-panel" x="1080" y="186">Embedding model</text>
+  <text class="t-panel-sub" x="1080" y="212">dev split · 34 answerable · vector-only chunk hit@1</text>
+
+  <g class="grid">
+    <line x1="1140" y1="260" x2="1540" y2="260"/>
+    <line x1="1140" y1="380" x2="1540" y2="380"/>
+    <line x1="1140" y1="500" x2="1540" y2="500"/>
+    <line x1="1140" y1="620" x2="1540" y2="620"/>
+    <line x1="1140" y1="740" x2="1540" y2="740" stroke="#3A5A8C" stroke-width="2"/>
+  </g>
+  <g class="t-axis" text-anchor="end">
+    <text x="1128" y="266">1.00</text>
+    <text x="1128" y="386">0.75</text>
+    <text x="1128" y="506">0.50</text>
+    <text x="1128" y="626">0.25</text>
+    <text x="1128" y="746">0</text>
+  </g>
+
+  <!-- embeddinggemma 0.735 -->
+  <rect x="1186" y="387.2" width="120" height="352.8" rx="6" fill="#34CDBA"/>
+  <text class="t-val" x="1246" y="375" text-anchor="middle">0.735</text>
+  <text class="t-cat" x="1246" y="774" text-anchor="middle">embeddinggemma</text>
+  <text class="t-cat-sub" x="1246" y="800" text-anchor="middle">ค่าเริ่มต้น</text>
+
+  <!-- qwen3-embedding:0.6b 0.559 -->
+  <rect x="1380" y="471.68" width="120" height="268.32" rx="6" fill="#6F86AD"/>
+  <text class="t-val" x="1440" y="459" text-anchor="middle">0.559</text>
+  <text class="t-cat" x="1440" y="774" text-anchor="middle">qwen3-embedding</text>
+  <text class="t-cat-sub" x="1440" y="800" text-anchor="middle">0.6b</text>
+
+  <!-- footnote -->
+  <text class="t-foot" x="64" y="860">ที่มา: eval/run_retrieval.py · ชุดทดสอบภายใน 60 คำถามจากโน้ตจริง 40 ไฟล์ (ไม่ได้รวมใน repo)</text>
+</svg>
+</body>
+</html>

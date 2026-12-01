@@ -1,0 +1,24 @@
+# local-brain: seekdb เป็น search index ของคลังเอกสารในเครื่อง
+# ค่าตั้งที่รันจริงได้ภายใต้ RAM 1 GB (CPU_COUNT/DATAFILE/LOG_DISK) · ตอนว่างใช้ราว 110 MiB
+# image เก็บข้อมูลที่ /var/lib/seekdb (ไม่ใช่ /var/lib/oceanbase ตามที่เอกสารเขียน) · root รหัสว่าง
+name: local-brain
+
+services:
+  seekdb:
+    image: oceanbase/seekdb:latest
+    container_name: local-brain-seekdb
+    restart: unless-stopped
+    environment:
+      CPU_COUNT: 2
+      DATAFILE_SIZE: 1G
+      DATAFILE_NEXT: 1G
+      LOG_DISK_SIZE: 2G
+    ports:
+      # ผูกเฉพาะ localhost · ใช้ 32881 เพื่อไม่ชนกับ seekdb ตัวอื่นที่มักใช้ 2881
+      - "127.0.0.1:32881:2881"
+    volumes:
+      - local-brain-seekdb-data:/var/lib/seekdb
+    mem_limit: ${SEEKDB_MEM_LIMIT:-1g}
+
+volumes:
+  local-brain-seekdb-data:

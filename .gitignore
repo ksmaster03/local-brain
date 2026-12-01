@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# local config + private eval data (built from the owner's real notes — never publish)
+config.toml
+eval/questions.jsonl
+eval/results/
+
+# runtime
+logs/
+.pytest_cache/
+.ruff_cache/
+scripts/bench_llm.py
