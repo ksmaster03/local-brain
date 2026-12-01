@@ -93,10 +93,12 @@ Measured on 2026-12-01 on a laptop CPU (Intel Core Ultra X9 388H, CPU-only infer
 
 | Model | Correct (answerable) | Said "not found" on unanswerable | Cited | Median / p90 time | Peak RAM, whole stack |
 |---|---:|---:|---:|---:|---:|
-| **qwen3.5:2b** (default) | 88% | 2 of 4 | 100% | 8.3 s / 10.4 s | 3.08 GiB |
-| iapp/chinda-qwen3-4b | 94% | 4 of 4 | 100% | 27.3 s / 47.5 s | 3.57 GiB |
-| qwen3:1.7b | 56% | 3 of 4 | 92% | 6.0 s / 8.7 s | n/a |
-| qwen3.5:0.8b | 56% | 3 of 4 | 100% | 4.8 s / 9.8 s | n/a |
+| **qwen3.5:2b** (default) | 88% | 1 of 4 | 100% | 7.9 s / 10.1 s | 3.08 GiB |
+| iapp/chinda-qwen3-4b | 94% | 4 of 4 | 100% | 33.1 s / 60.0 s | 3.57 GiB |
+| qwen3:1.7b | 56% | 3 of 4 | 92% | 6.9 s / 10.6 s | n/a |
+| qwen3.5:0.8b | 56% | 2 of 4 | 100% | 5.6 s / 11.2 s | n/a |
+
+How to read the "not found" column: it is scored by an exact match on "ไม่พบในคลังข้อมูล". One qwen3.5:2b answer correctly said the topic "does not appear in the documents" but in other words, so it counted as wrong. Results also move between runs: Ollama on a CPU is not fully deterministic even at temperature 0. In an earlier run on the same day, qwen3.5:2b abstained correctly on 2 of 4 and the 0.8B model on 3 of 4. Accuracy on answerable questions was identical in both runs.
 
 Other measurements: embeddinggemma vs qwen3-embedding:0.6b on the dev split gave vector chunk hit@1 of 0.735 vs 0.559. Ingesting 349 chunks took 67 s vs 256 s, and median search time was 126 ms vs 276 ms. The seekdb container idles at about 110 MiB.
 
@@ -110,7 +112,7 @@ uv run python scripts/ram_profile.py "your question" --model qwen3.5:2b
 ## Known limitations
 
 - The answer evaluation is small (20 questions) and scored by keywords. Treat the percentages as a rough guide.
-- qwen3.5:2b answered 2 of the 4 unanswerable test questions anyway. If wrong answers cost you more than speed, switch to `iapp/chinda-qwen3-4b` in `config.toml` (about 3× slower).
+- qwen3.5:2b still answers some unanswerable questions: in the latest run it made up one answer outright and gave a long non-answer to another. If wrong answers cost you more than speed, switch to `iapp/chinda-qwen3-4b` in `config.toml` (about 3× slower).
 - Scanned PDFs are skipped: there is no OCR yet.
 - `min_vector_sim = 0.34` was tuned for embeddinggemma (768-d). Re-tune it if you change the embedding model.
 - seekdb's Docker image is labelled for testing by its vendor. The index can always be rebuilt from your files with `ingest --full`.
